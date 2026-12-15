@@ -1,9 +1,8 @@
 package forge
 
 import (
-	"fmt"
 	pkg "forge/pkg"
-	"os"
+	"path/filepath"
 
 	"github.com/spf13/cobra"
 )
@@ -15,19 +14,16 @@ var structureCmd = &cobra.Command{
 	Long:    `Generate a project structure at the provided path, to make it easier to share.`,
 	Args:    cobra.MaximumNArgs(1),
 	Aliases: []string{"st", "struct"},
-	Run: func(cmd *cobra.Command, args []string) {
-		var path string
-		if len(args) == 0 {
-			var err error
-			path, err = os.Getwd()
-			if err != nil {
-				fmt.Println("Error:", err)
-				return
-			}
-		} else {
+	RunE: func(cmd *cobra.Command, args []string) error {
+		path := "."
+		if len(args) > 0 {
 			path = args[0]
 		}
-		pkg.PrintStructure(path, "")
+		path, err := filepath.Abs(path)
+		if err != nil {
+			return err
+		}
+		return pkg.PrintStructure(cmd.OutOrStdout(), path, "")
 	},
 }
 

@@ -1,15 +1,19 @@
 package muir
 
 import (
+	"bytes"
 	"fmt"
-	"forge/helpers"
-	"forge/str"
+	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"text/template"
+
+	"forge/templates"
 )
 
-// Define constants for repeated strings
 const (
 	MainGoFile       = "main.go"
 	ModelsFolder     = "models"
@@ -19,25 +23,26 @@ const (
 	PycacheFolder    = "__pycache__"
 )
 
-// Helper function to create a directory
-func createDir(path string) error {
-	return os.Mkdir(path, 0755)
+type templateData struct {
+	ModulePath  string
+	CommandName string
 }
 
-// Helper function to change the current working directory
-func changeDir(path string) error {
-	return os.Chdir(path)
-}
+func currentDir() (string, error) { return os.Getwd() }
+func createDir(path string) error { return os.MkdirAll(path, 0755) }
 
-// Helper function to run a command
-func runCommand(name string, args ...string) error {
+func runCommand(dir, name string, args ...string) error {
 	cmd := exec.Command(name, args...)
-	return cmd.Run()
+	cmd.Dir = dir
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%s %v: %w\n%s", name, args, err, output)
+	}
+	return nil
 }
 
-// Helper function to create a file and write content
 func createFileWithContent(path, content string) error {
-	file, err := os.Create(path)
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if err != nil {
 		return err
 	}
@@ -46,178 +51,200 @@ func createFileWithContent(path, content string) error {
 	return err
 }
 
-func Service(arg1 string) {
-	fmt.Println("Creating: ", arg1, " service in the "+arg1+" folder")
-	err := createDir(arg1)
-	helpers.CheckErrors(err)
-	err = changeDir(arg1)
-	helpers.CheckErrors(err)
-	pf := fmt.Sprintf("package %s", arg1)
-	tf := fmt.Sprintf("type %sService struct {}", arg1)
-	str := pf + "\n" + tf + "\n" + "// Add your service code here\n"
-	str += fmt.Sprintf("func %sService(...interface{}) *%sService\n", arg1, arg1)
-	str += "{\n"
-	str += fmt.Sprintf("return &%sService{}\n", arg1)
-	str += "}\n"
-	err = createFileWithContent(arg1+".service.go", str)
-	helpers.CheckErrors(err)
-	helpers.GoFMT()
-	fmt.Println("Service created successfully!")
-	fmt.Println("You're good to Go :)")
-}
-
-func Models() {
-	fmt.Println("Creating models folder...")
-	err := createDir(ModelsFolder)
-	helpers.CheckErrors(err)
-	changeDir(ModelsFolder)
-	err = createFileWithContent("models.go", str.MDL)
-	helpers.CheckErrors(err)
-	fmt.Println("You're good to Go :)")
-	helpers.GoFMT()
-}
-
-func Cli(arg string, git bool) {
-	st := str.CLI
-
-	err := createDir(arg)
-	helpers.CheckErrors(err)
-	err = changeDir(arg)
-	helpers.CheckErrors(err)
-	if git {
-		Git()
+func renderTemplate(name, source string, data any) (string, error) {
+	tmpl, err := template.New(name).Parse(source)
+	if err != nil {
+		return "", err
 	}
-	err = runCommand("go", "mod", "init", arg)
-	helpers.CheckErrors(err)
-
-	fmt.Println("Creating cmd folder...")
-	err = createDir("cmd")
-	helpers.CheckErrors(err)
-	changeDir("cmd")
-	err = createFileWithContent(MainGoFile, str.CLIROOT)
-	helpers.CheckErrors(err)
-
-	changeDir("..")
-	fmt.Println("Creating pkg folder...")
-	createDir("pkg")
-
-	err = createFileWithContent(MainGoFile, st)
-	helpers.CheckErrors(err)
-
-	fmt.Println("Project created successfully!")
-	fmt.Println("Installing Cobra...")
-	helpers.GoModCobra()
-	err = runCommand("go", "mod", "tidy")
-	helpers.CheckErrors(err)
-	err = runCommand("go", "fmt")
-	helpers.CheckErrors(err)
-	fmt.Println("You're good to Go :)")
-	helpers.GoFMT()
+	var output bytes.Buffer
+	if err := tmpl.Execute(&output, data); err != nil {
+		return "", err
+	}
+	return output.String(), nil
 }
 
-func Python(arg string) {
-	str := str.PY
+func formatGo(dir string) error { return runCommand(dir, "go", "fmt", "./...") }
 
-	err := createDir(arg)
-	helpers.CheckErrors(err)
-	err = changeDir(arg)
-	helpers.CheckErrors(err)
-	err = runCommand("python3", "-m", "venv", VenvFolder)
-	helpers.CheckErrors(err)
-	err = createFileWithContent("app.py", str)
-	helpers.CheckErrors(err)
-	fmt.Println("Project created successfully!")
+func initGoModule(dir, module string, requirements ...string) error {
+	if err := runCommand(dir, "go", "mod", "init", module); err != nil {
+		return err
+	}
+	for _, requirement := range requirements {
+		if err := runCommand(dir, "go", "mod", "edit", "-require="+requirement); err != nil {
+			return err
+		}
+	}
+	return runCommand(dir, "go", "mod", "tidy")
 }
 
-func PythonGUI(arg string) {
-	str := str.PYGUI
-
-	err := createDir(arg)
-	helpers.CheckErrors(err)
-	err = changeDir(arg)
-	helpers.CheckErrors(err)
-	err = runCommand("python3", "-m", "venv", VenvFolder)
-	helpers.CheckErrors(err)
-	err = createFileWithContent("app.py", str)
-	helpers.CheckErrors(err)
-	fmt.Println("Python GUI project created successfully!")
+func projectDir(name string) (string, error) {
+	root, err := currentDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, name), nil
 }
 
-// PrintStructure prints the folder structure of a given path
-// path: the root directory to start printing from
-// prefix: the prefix to use for formatting the output
-func PrintStructure(path string, prefix string) {
+func Models() error {
+	root, err := currentDir()
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(root, ModelsFolder)
+	if err := createDir(dir); err != nil {
+		return fmt.Errorf("create models directory: %w", err)
+	}
+	if err := createFileWithContent(filepath.Join(dir, "models.go"), templates.MDL); err != nil {
+		return fmt.Errorf("create models file: %w", err)
+	}
+	return formatGo(dir)
+}
+
+func Cli(name string, initializeGit bool) error {
+	dir, err := projectDir(name)
+	if err != nil {
+		return err
+	}
+	if err := createDir(dir); err != nil {
+		return fmt.Errorf("create project directory: %w", err)
+	}
+	if initializeGit {
+		if err := Git(dir); err != nil {
+			return err
+		}
+	}
+	main, err := renderTemplate("cli", templates.CLI, templateData{ModulePath: name, CommandName: name})
+	if err != nil {
+		return err
+	}
+	root, err := renderTemplate("cliroot", templates.CLIROOT, templateData{ModulePath: name, CommandName: filepath.Base(name)})
+	if err != nil {
+		return err
+	}
+	if err := createDir(filepath.Join(dir, "cmd")); err != nil {
+		return err
+	}
+	if err := createFileWithContent(filepath.Join(dir, "cmd", "root.go"), root); err != nil {
+		return err
+	}
+	if err := createFileWithContent(filepath.Join(dir, MainGoFile), main); err != nil {
+		return err
+	}
+	if err := initGoModule(dir, name, "github.com/spf13/cobra@v1.9.1"); err != nil {
+		return err
+	}
+	return formatGo(dir)
+}
+
+func Python(name string) error {
+	dir, err := projectDir(name)
+	if err != nil {
+		return err
+	}
+	if err := createDir(dir); err != nil {
+		return err
+	}
+	if err := runCommand(dir, "python3", "-m", "venv", VenvFolder); err != nil {
+		return err
+	}
+	return createFileWithContent(filepath.Join(dir, "app.py"), templates.PY)
+}
+
+func PythonGUI(name string) error {
+	dir, err := projectDir(name)
+	if err != nil {
+		return err
+	}
+	if err := createDir(dir); err != nil {
+		return err
+	}
+	if err := runCommand(dir, "python3", "-m", "venv", VenvFolder); err != nil {
+		return err
+	}
+	return createFileWithContent(filepath.Join(dir, "app.py"), templates.PYGUI)
+}
+
+func PrintStructure(out io.Writer, path, prefix string) error {
 	fileInfo, err := os.Stat(path)
 	if err != nil {
-		fmt.Println("Error:", err)
-		return
+		return err
 	}
-
 	if !fileInfo.IsDir() {
-		// Print file with "└──" (or other symbols depending on context)
-		fmt.Println(prefix + "└── " + fileInfo.Name())
-		return
+		_, err := fmt.Fprintln(out, prefix+"└── "+fileInfo.Name())
+		return err
 	}
-
 	base := filepath.Base(path)
-	// Skip hidden directories or specific directories like "venv" and "__pycache__"
-	if base[0] == '.' || base == VenvFolder || base == PycacheFolder {
-		return
+	if strings.HasPrefix(base, ".") || base == VenvFolder || base == PycacheFolder {
+		return nil
 	}
-
-	// Print the directory name
-	fmt.Println(prefix + base + "/")
-
+	if _, err := fmt.Fprintln(out, prefix+base+"/"); err != nil {
+		return err
+	}
 	files, err := os.ReadDir(path)
 	if err != nil {
-		fmt.Println("Error:", err)
-		return
+		return err
 	}
-
-	// Iterate through directory contents
 	for i, file := range files {
-		isLast := i == len(files)-1
 		newPrefix := prefix
-		if isLast {
+		if i == len(files)-1 {
 			newPrefix += "    "
 		} else {
 			newPrefix += "│   "
 		}
-
 		if file.IsDir() {
-			PrintStructure(filepath.Join(path, file.Name()), newPrefix)
-		} else {
-			fmt.Println(newPrefix + "└── " + file.Name())
+			if err := PrintStructure(out, filepath.Join(path, file.Name()), newPrefix); err != nil {
+				return err
+			}
+		} else if _, err := fmt.Fprintln(out, newPrefix+"└── "+file.Name()); err != nil {
+			return err
 		}
 	}
+	return nil
 }
 
-func Task() {
-	taskfilePath := filepath.Join(".", "Taskfile.yaml")
-	if _, err := os.Stat(taskfilePath); err == nil {
-		fmt.Println("Taskfile.yaml already exists.")
-		return
-	}
-	err := os.WriteFile(taskfilePath, []byte(str.TASK), 0644)
+func Task() error {
+	root, err := currentDir()
 	if err != nil {
-		fmt.Println("Error creating Taskfile.yaml:", err)
-		return
+		return err
 	}
-	fmt.Println("Created Taskfile.yaml.")
+	return createFileWithContent(filepath.Join(root, "Taskfile.yaml"), templates.TASK)
 }
 
-func PythonClass(arg, className string) {
-	classTemplate := `class %s:
-    def __init__(self):
-        pass
-`
-	content := fmt.Sprintf(classTemplate, className)
+func PythonClass(dirName, className string) error {
+	root, err := currentDir()
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(root, dirName)
+	if err := createDir(dir); err != nil {
+		return err
+	}
+	content, err := renderTemplate("python-class", templates.PYCLASS, struct{ ClassName string }{className})
+	if err != nil {
+		return err
+	}
+	return createFileWithContent(filepath.Join(dir, className+".py"), content)
+}
 
-	err := createDir(arg)
-	helpers.CheckErrors(err)
-	err = changeDir(arg)
-	helpers.CheckErrors(err)
-	err = createFileWithContent(className+".py", content)
-	helpers.CheckErrors(err)
-	fmt.Println("Python class file created successfully!")
+func Service(name string) error {
+	identifier := strings.ReplaceAll(name, "-", "_")
+	if !token.IsIdentifier(identifier) || identifier == "_" {
+		return fmt.Errorf("invalid service name %q: use a Go identifier (hyphens become underscores)", name)
+	}
+	dir, err := projectDir(name)
+	if err != nil {
+		return err
+	}
+	if err := createDir(dir); err != nil {
+		return err
+	}
+	content, err := renderTemplate("service", templates.SERVICE, struct{ Identifier string }{identifier})
+	if err != nil {
+		return err
+	}
+	filename := identifier + ".service.go"
+	if err := createFileWithContent(filepath.Join(dir, filename), content); err != nil {
+		return err
+	}
+	return runCommand(dir, "gofmt", "-w", filename)
 }

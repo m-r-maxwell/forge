@@ -24,7 +24,7 @@ var version = "0.0.7"
 
 var git bool
 var generateReadme bool
-var projectName string
+var readmeTargetDir string
 
 var rootCmd = &cobra.Command{
 	Use:     "forge",
@@ -50,46 +50,55 @@ func Execute() {
 	}
 
 	// Check if the --readme flag is set
-	if generateReadme {
-		fmt.Println("--readme flag detected. Generating README.md...")
-		generateReadmeFile()
+	if generateReadme && readmeTargetDir != "" {
+		if err := generateReadmeFile(readmeTargetDir, ""); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
 	}
 }
 
-// Reuse the logic from the `forge doc` command to generate the README.md
-func generateReadmeFile() {
-	if projectName == "" {
-		cwd, err := os.Getwd()
-		if err != nil {
-			fmt.Println("Error detecting project name:", err)
-			return
-		}
-		projectName = filepath.Base(cwd)
+// generateReadmeFile is shared by doc and the project generators.
+func generateReadmeFile(dir, name string) error {
+	if name == "" {
+		name = filepath.Base(dir)
+	}
+	_, gitErr := os.Stat(filepath.Join(dir, ".git"))
+	if gitErr != nil && !os.IsNotExist(gitErr) {
+		return fmt.Errorf("check Git status: %w", gitErr)
 	}
 
-	file, err := os.Create("README.md")
+	file, err := os.OpenFile(filepath.Join(dir, "README.md"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if err != nil {
-		fmt.Println("Error creating README.md:", err)
-		return
+		return fmt.Errorf("create README.md: %w", err)
 	}
 	defer file.Close()
 
-	content := `# ` + projectName + `
+	content := `# ` + name + `
 
 This project was generated using the Forge CLI tool.
 
 ## Metadata
 
 - Version: ` + version + `
-- Git initialized: ` + fmt.Sprintf("%v", git) + `
+- Git initialized: ` + fmt.Sprintf("%v", gitErr == nil) + `
 - Generated on: ` + time.Now().Format("January 2, 2006") + `
 
 `
 	_, err = file.WriteString(content)
 	if err != nil {
-		fmt.Println("Error writing to README.md:", err)
-		return
+		return fmt.Errorf("write README.md: %w", err)
 	}
 
 	fmt.Println("README.md generated successfully!")
+	return nil
+}
+
+func setReadmeTarget(projectDir string) error {
+	root, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	readmeTargetDir = filepath.Join(root, projectDir)
+	return nil
 }

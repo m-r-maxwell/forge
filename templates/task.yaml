@@ -1,0 +1,12 @@
+version: '3'
+
+tasks:
+  build:
+    cmds:
+      - go build -o bin/app main.go
+    desc: Build the Go application
+
+  test:
+    cmds:
+      - go test ./...
+    desc: Run tests

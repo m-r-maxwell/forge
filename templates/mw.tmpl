@@ -1,0 +1,19 @@
+package middleware
+
+import (
+    "log"
+    "net/http"
+
+)
+
+// Middleware for logging requests
+// Feel free to adjust as neccesary
+func LogMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        // Log the request
+        log.Println(r.Method, r.URL.Path)
+
+        // Call the next handler
+        next.ServeHTTP(w, r)
+    })
+}

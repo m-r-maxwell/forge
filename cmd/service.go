@@ -14,9 +14,12 @@ var serviceCmd = &cobra.Command{
 	Long:    `Generate a service with the provided name.`,
 	Aliases: []string{"s"},
 	Args:    cobra.ExactArgs(1),
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		fmt.Println("Starting to forge....")
-		pkg.Service(args[0])
+		if err := pkg.Service(args[0]); err != nil {
+			return err
+		}
+		return setReadmeTarget(args[0])
 	},
 }
 

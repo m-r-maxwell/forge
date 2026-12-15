@@ -16,28 +16,31 @@ var taskCmd = &cobra.Command{
 	Use:   "task",
 	Short: "Create a default Taskfile.yaml for your project",
 	Long:  `Creates a default Taskfile.yaml in the current directory if it does not exist.`,
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		taskfilePath := filepath.Join(".", "Taskfile.yaml")
 		if listTasks {
 			if _, err := os.Stat(taskfilePath); err != nil {
-				fmt.Println("Taskfile.yaml does not exist. Use --init to create one.")
-				return
+				if os.IsNotExist(err) {
+					return fmt.Errorf("no Taskfile.yaml; run 'forge task' to create one")
+				}
+				return err
 			}
-			out, err := exec.Command("task", "--list").Output()
+			out, err := exec.Command("task", "--list").CombinedOutput()
 			if err != nil {
-				fmt.Println("Error listing tasks:", err)
-				return
+				return fmt.Errorf("list tasks: %w: %s", err, out)
 			}
-			fmt.Println(string(out))
-			return
+			_, err = cmd.OutOrStdout().Write(out)
+			return err
 		}
 		if _, err := os.Stat(taskfilePath); err == nil {
 			fmt.Println("Taskfile.yaml already exists.")
-			return
+			return nil
 		}
-		pkg.Task()
+		if err := pkg.Task(); err != nil {
+			return err
+		}
 		fmt.Println("Created Taskfile.yaml.")
-
+		return nil
 	},
 }
 
