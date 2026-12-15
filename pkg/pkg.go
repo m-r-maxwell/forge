@@ -50,7 +50,7 @@ func createFileWithContent(path, content string) error {
 	return err
 }
 
-func renderTemplate(name, source string, data templateData) (string, error) {
+func renderTemplate(name, source string, data any) (string, error) {
 	tmpl, err := template.New(name).Parse(source)
 	if err != nil {
 		return "", err
@@ -215,7 +215,10 @@ func PythonClass(dirName, className string) error {
 	if err := createDir(dir); err != nil {
 		return err
 	}
-	content := fmt.Sprintf("class %s:\n    def __init__(self):\n        pass\n", className)
+	content, err := renderTemplate("python-class", templates.PYCLASS, struct{ ClassName string }{className})
+	if err != nil {
+		return err
+	}
 	return createFileWithContent(filepath.Join(dir, className+".py"), content)
 }
 
@@ -231,7 +234,10 @@ func Service(name string) error {
 	if err := createDir(dir); err != nil {
 		return err
 	}
-	content := fmt.Sprintf("package %s\n\ntype %sService struct{}\n\nfunc New%sService() *%sService {\n\treturn &%sService{}\n}\n", identifier, identifier, identifier, identifier, identifier)
+	content, err := renderTemplate("service", templates.SERVICE, struct{ Identifier string }{identifier})
+	if err != nil {
+		return err
+	}
 	filename := identifier + ".service.go"
 	if err := createFileWithContent(filepath.Join(dir, filename), content); err != nil {
 		return err

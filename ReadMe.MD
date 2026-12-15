@@ -106,8 +106,17 @@ go vet ./...
 gofmt -w .
 ```
 
-The test suite generates each Go project template in a temporary directory and
-compiles it, so template changes are covered alongside the Forge source.
+The test suite checks generated Go code and, when `python3` is installed,
+syntax-checks the Python scaffolds.
+
+### Editing built-in templates
+
+Scaffold files live in [`templates/`](templates/) and are bundled into the Forge
+binary with `go:embed`. Rebuild Forge after editing one. Files with variable
+content use Go templates: `ModulePath` and `CommandName` for the Cobra CLI,
+`Identifier` for the Go service, and `ClassName` for the Python class. Other
+scaffolds are copied as-is. Go output is formatted after generation. The
+Docker and gRPC assets are not exposed as commands.
 
 ## Scope and roadmap
 

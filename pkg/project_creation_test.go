@@ -107,3 +107,29 @@ func TestServiceOutsideModule(t *testing.T) {
 		t.Fatalf("invalid service name should not create a directory: %v", err)
 	}
 }
+
+func TestPythonTemplatesCompile(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not installed")
+	}
+	changeToTempDir(t)
+	if err := Python("script"); err != nil {
+		t.Fatal(err)
+	}
+	if err := PythonGUI("window"); err != nil {
+		t.Fatal(err)
+	}
+	if err := PythonClass("models", "Widget"); err != nil {
+		t.Fatal(err)
+	}
+	classFile := filepath.Join("models", "Widget.py")
+	got, err := os.ReadFile(classFile)
+	if err != nil || !strings.HasPrefix(string(got), "class Widget:\n") {
+		t.Fatalf("Python class name not rendered: %q, %v", got, err)
+	}
+	cmd := exec.Command(python, "-m", "py_compile", filepath.Join("script", "app.py"), filepath.Join("window", "app.py"), classFile)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("generated Python did not compile: %v\n%s", err, output)
+	}
+}

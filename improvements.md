@@ -14,6 +14,14 @@ treats a generator as a sequence of process-wide side effects.  The main
 engineering objective should be to make generation deterministic, safe to
 retry, and independently testable.
 
+## Current status
+
+The embedded template migration is now committed on the refactor branch.
+The CLI, service, and Python class use typed template data; Go scaffolds
+have compile checks and Python scaffolds have syntax checks. The remaining
+items below are the original roadmap, not a list of current bugs. External
+template packs and a template discovery interface are still future work.
+
 ## Highest-priority improvements
 
 ### 1. Make generated projects reliably build and run

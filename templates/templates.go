@@ -34,3 +34,9 @@ var PYGUI string
 
 //go:embed docker.tmpl
 var DOCKER string
+
+//go:embed python-class.tmpl
+var PYCLASS string
+
+//go:embed service.tmpl
+var SERVICE string
