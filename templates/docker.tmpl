@@ -1,0 +1,25 @@
+# --- STAGE 1: Build/Dependency Environment ---
+FROM {{.BuildImage}} AS builder
+WORKDIR /app
+
+# Copy dependency manifests first for layer caching
+COPY {{.DependencyFile}} ./
+{{if .InstallCmd}}RUN {{.InstallCmd}}{{end}}
+
+# Copy source and build
+COPY . .
+{{if .BuildCmd}}RUN {{.BuildCmd}}{{end}}
+
+# --- STAGE 2: Minimal Runtime Environment ---
+FROM {{.RuntimeImage}}
+WORKDIR /app
+
+# Pull only the necessary artifacts from builder
+COPY --from=builder {{.ArtifactPath}} {{.BinaryName}}
+
+{{if .ExposePort}}EXPOSE {{.ExposePort}}{{end}}
+
+# Security: Use non-root (distroless uses 65532)
+USER 65532
+
+ENTRYPOINT ["{{.BinaryName}}"]

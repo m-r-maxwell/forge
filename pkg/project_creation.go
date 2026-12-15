@@ -2,79 +2,64 @@ package muir
 
 import (
 	"fmt"
-	"forge/helpers"
-	"forge/str"
+	"path/filepath"
+
+	"forge/templates"
 )
 
-func Blank(arg string, git bool) {
-	str := str.BLANK
-
-	err := createDir(arg)
-	helpers.CheckErrors(err)
-	err = changeDir(arg)
-	helpers.CheckErrors(err)
-	if git {
-		Git()
+func Blank(name string, initializeGit bool) error {
+	dir, err := projectDir(name)
+	if err != nil {
+		return err
 	}
-	err = runCommand("go", "mod", "init", arg)
-	helpers.CheckErrors(err)
-
-	err = createFileWithContent(MainGoFile, str)
-	helpers.CheckErrors(err)
-	fmt.Println("Project created successfully!")
-	err = runCommand("go", "mod", "tidy")
-	helpers.CheckErrors(err)
-	helpers.GoFMT()
-	helpers.CheckErrors(err)
-	fmt.Println("You're good to Go :)")
+	if err := createDir(dir); err != nil {
+		return fmt.Errorf("create project directory: %w", err)
+	}
+	if initializeGit {
+		if err := Git(dir); err != nil {
+			return err
+		}
+	}
+	if err := createFileWithContent(filepath.Join(dir, MainGoFile), templates.BLANK); err != nil {
+		return err
+	}
+	if err := initGoModule(dir, name); err != nil {
+		return err
+	}
+	return formatGo(dir)
 }
 
-func Rest(arg string, git bool) {
-	st := str.WEB
-
-	err := createDir(arg)
-	helpers.CheckErrors(err)
-	err = changeDir(arg)
-	helpers.CheckErrors(err)
-	if git {
-		Git()
+func Rest(name string, initializeGit bool) error {
+	dir, err := projectDir(name)
+	if err != nil {
+		return err
 	}
-	err = runCommand("go", "mod", "init", arg)
-	helpers.CheckErrors(err)
-
-	fmt.Println("Creating middleware folder...")
-	err = createDir(MiddlewareFolder)
-	helpers.CheckErrors(err)
-	changeDir(MiddlewareFolder)
-	fmwErr := createFileWithContent("middleware.go", str.MW)
-	helpers.CheckErrors(fmwErr)
-
-	err = changeDir("..")
-	helpers.CheckErrors(err)
-	// models
-	fmt.Println("Creating models folder...")
-	err = createDir(ModelsFolder)
-	helpers.CheckErrors(err)
-	changeDir(ModelsFolder)
-	fmErr := createFileWithContent("models.go", str.MDL)
-	helpers.CheckErrors(fmErr)
-
-	err = changeDir("..")
-	helpers.CheckErrors(err)
-	// helpers
-	fmt.Println("Creating helpers folder... delete if not needed")
-	err = createDir(HelpersFolder)
-	helpers.CheckErrors(err)
-
-	// main file
-	err = createFileWithContent(MainGoFile, st)
-	helpers.CheckErrors(err)
-
-	fmt.Println("Project created successfully!")
-	err = runCommand("go", "mod", "tidy")
-	helpers.CheckErrors(err)
-	err = runCommand("go", "fmt")
-	helpers.CheckErrors(err)
-	fmt.Println("You're good to Go :)")
-	helpers.GoFMT()
+	if err := createDir(dir); err != nil {
+		return fmt.Errorf("create project directory: %w", err)
+	}
+	if initializeGit {
+		if err := Git(dir); err != nil {
+			return err
+		}
+	}
+	for path, content := range map[string]string{
+		filepath.Join(MiddlewareFolder, "middleware.go"): templates.MW,
+		filepath.Join(ModelsFolder, "models.go"):         templates.MDL,
+		MainGoFile:                                       templates.WEB,
+	} {
+		fullPath := filepath.Join(dir, path)
+		if err := createDir(filepath.Dir(fullPath)); err != nil {
+			return err
+		}
+		if err := createFileWithContent(fullPath, content); err != nil {
+			return err
+		}
+	}
+	if err := createDir(filepath.Join(dir, HelpersFolder)); err != nil {
+		return err
+	}
+	if err := initGoModule(dir, name); err != nil {
+		return err
+	}
+	return formatGo(dir)
 }

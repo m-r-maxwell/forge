@@ -2,12 +2,10 @@ package muir
 
 import (
 	"fmt"
-	"forge/helpers"
 )
 
 // Git initializes a git repository
-func Git() {
+func Git(dir string) error {
 	fmt.Println("Running Git init...")
-	err := runCommand("git", "init")
-	helpers.CheckErrors(err)
+	return runCommand(dir, "git", "init")
 }

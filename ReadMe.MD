@@ -1,152 +1,114 @@
-<div style="text-align: center">
-  <h1>Forge</h1>
- </div>
+# Forge
 
- <div style="text-align: center">
-<img src="forge.png" height="250" width="250">
- </div>
+<p align="center">
+  <img src="forge.png" alt="Forge logo" width="250">
+</p>
 
-This project is inspired by the likes of t3 create-react-app, ng generate, etc but with a focus on go.
+Forge is a Go command-line tool for scaffolding small Go and Python projects.
+It is built with [Cobra](https://github.com/spf13/cobra) and is intended to
+remove the repetitive setup work when starting an experiment or learning
+project.
 
-## Commands
-- Blank: An empty go project
-- CLI: Blank CLI template
-- Completion: Inbuilt completions for your terminal
-- Help: Is the inbuilt cobra help command
-- Models: This creates a models folder/file to store model information
-- Python: A blank python app.py
-- **Python-GUI:** A blank Python Tkinter GUI app
-- **Python-Class:** Generate a Python class file with a custom class name
-- Rest: A rest microservice template using http/net
-- Service: Service templates 
-- Doc: Generates a generic `README.md` file with project metadata
-- Info: Displays project metadata, such as name, type, and Git initialization status
-- **Task:** Creates a default `Taskfile.yaml` in the current directory
-- Test: Generates boilerplate test files for Go projects
+## Install and build
 
+Forge requires Go 1.23 or newer to build from source.
 
-### task:
-Create a default `Taskfile.yaml` in the current directory.
-```shell
-forge task # generate a task file
-forge task -l # to list currently available tasks
-forge task --list
+```sh
+go build -o forge .
+./forge --help
 ```
 
-### python-gui:
-Create a Python GUI app using Tkinter.
-```shell
-forge python-gui [name]
+To install it in your Go bin directory:
+
+```sh
+go install .
 ```
 
-### python-class:
-Create a Python class file with a custom class name.
-```shell
-forge python-class [dir] [ClassName]
-```
-# Future stuff
-## Templates
-Change the strings format of boiler plate to template to allow for variable injection
+Ensure `$(go env GOPATH)/bin` is on your `PATH` before running `forge` from
+another directory.
 
-# That's cool and all but why though?
-I honestly just wanted to explore cobra more thoroughly, and this can be useful for me in the future as I create random Go projects. I know it's not hard to create new projects in go, but maybe this can evolve over time as become more familiar with cobra. I've found the best way to learn something is to put it in action.
-<br><br>
+## Create a project
 
-## Command Usage
+All project-generating commands require a project name and create that
+directory inside your current working directory.
 
-The `blank` and `cli` commands require a project name.
-
-### blank: 
-Generic empty go project.
-```shell 
-forge blank my-project
-# aliases: forge b my-project or forge new my-project
-```
-### cli:
-Cobra focused CLI project
-``` shell
+```sh
+forge blank my-go-app
 forge cli my-cli
-# alias: forge c my-cli
-```
-### git: 
-just another way to init a git repo
-```shell
-forge blank my-project -g
-```
-### help: 
-The inbuilt help command
-``` shell
-forge help
-```
-### models: 
-Create a models folder and file
-```shell
-forge models
-# alias m
-```
-### restful API: 
-Create a rest API with net/http (assuming go 1.22) with middleware, helpers, models, etc.
-```shell
-forge rest [name]
-# alias r
+forge rest my-api
+forge python my-script
+forge python-gui my-gui
 ```
 
-### python script
-Create a python file
-```shell
-forge python [name]
-#alias p
-```
-TODO: FIXME
-### : 
-Create a new service structure for apis
-```shell
-forge service [name]
-# alias s
+Aliases: use `forge b my-go-app` or `forge new my-go-app` for `blank`, and
+`forge c my-cli` for `cli`.
+
+Use `--git` (or `-g`) with the Go project generators to initialize Git, and
+`--readme` (or `-r`) to generate a README in the new project directory.
+
+```sh
+forge cli my-cli --git --readme
 ```
 
-### doc:
-Generate a `README.md` file for the project.
-```shell
-forge doc
-# Optional flags:
-# --name, -n: Specify a custom project name
-# --type, -t: Specify the project type (e.g., Go, Python)
+### Generated project types
+
+| Command | What it creates |
+| --- | --- |
+| `forge blank <name>` | Minimal Go module with `main.go`. |
+| `forge cli <name>` | Runnable Cobra CLI. The generated `main.go` calls `cmd.Execute()`. |
+| `forge rest <name>` | Minimal `net/http` service with `models`, `middleware`, and `helpers` directories. |
+| `forge service <name>` | A Go service type in its own directory. |
+| `forge python <name>` | Python `app.py` and a virtual environment. |
+| `forge python-gui <name>` | Tkinter `app.py` and a virtual environment. |
+| `forge python-class <dir> <ClassName>` | A Python class file in the supplied directory. |
+
+The `cli` template depends on `github.com/spf13/cobra` and records the pinned
+dependency in the generated module. The first generation may need network
+access if that module is not already in your local Go module cache.
+
+## Project utilities
+
+| Command | Description |
+| --- | --- |
+| `forge models` | Create `models/models.go` in the current directory. |
+| `forge doc [--name <name>]` | Write a basic `README.md` for the current directory. |
+| `forge info` | Print the current project's path, name, Forge version, and Git status. |
+| `forge task` | Create a default `Taskfile.yaml` when one does not already exist. |
+| `forge task --list` | List tasks using the installed Task runner. |
+| `forge structure [path]` | Print a directory tree, skipping hidden directories, Python virtual environments, and `__pycache__`. |
+| `forge test` | Create placeholder Go test files where they do not already exist. |
+
+`forge doc` writes `README.md` directly, so review or move an existing README
+first if you need to preserve it.
+
+## Shell completion
+
+Cobra provides completion scripts through the built-in command:
+
+```sh
+forge completion zsh
+forge completion bash
+forge completion fish
+forge completion powershell
 ```
 
-### info:
-Display project metadata.
-```shell
-forge info
+Follow your shell's normal completion-installation instructions to place the
+output in the appropriate completion directory.
+
+## Development
+
+Run the checks before opening a pull request or making a release:
+
+```sh
+go test ./...
+go vet ./...
+gofmt -w .
 ```
 
-### task:
-Generate a `Taskfile` if not present, or -l/--list to list commands
-```shell
-forge task 
-```
+The test suite generates each Go project template in a temporary directory and
+compiles it, so template changes are covered alongside the Forge source.
 
-### test:
-Generate boilerplate test files for Go projects.
-```shell
-forge test
-```
-<br><br>
+## Scope and roadmap
 
-# Future stuff
-Ideally I would love to add gRPC as a template option, but that seems a bit trickier to do at this time and will play around with it.
-
-<br><br>
-
-There is also an included Taskfile with the ability to build for different OSes.
-- build-mac
-- bin-mac: adds to /usr/local/bin
-- build-linux
-- bin-linux: adds to /usr/local/bin
-- build-windows
-- bin-windows: adds to C:\Windows\System32\
-- zsh-ac: creates zsh autocompletion instructions
-- pwsh-ac: creates PowerShell autocompletion instructions
-
-# Lastly
-If you have any feedback or ways to improve this, I am happy to connect and discuss.
+Forge began as a way to learn Go CLI tooling and remains intentionally small.
+The prioritized technical roadmap is in [improvements.md](improvements.md).

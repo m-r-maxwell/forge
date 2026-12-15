@@ -14,9 +14,12 @@ var cliCmd = &cobra.Command{
 	Long:    `Generate a Cobra CLI project with the provided name.`,
 	Args:    cobra.ExactArgs(1),
 	Aliases: []string{"c"},
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		fmt.Println("Starting to forge....")
-		pkg.Cli(args[0], git)
+		if err := pkg.Cli(args[0], git); err != nil {
+			return err
+		}
+		return setReadmeTarget(args[0])
 	},
 }
 

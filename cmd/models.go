@@ -12,9 +12,9 @@ var modelsCmd = &cobra.Command{
 	Use:     "models",
 	Short:   "Generate a models folder and file",
 	Aliases: []string{"m"},
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		fmt.Println("Starting to forge....")
-		pkg.Models()
+		return pkg.Models()
 	},
 }
 

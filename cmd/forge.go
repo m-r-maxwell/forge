@@ -25,6 +25,7 @@ var version = "0.0.7"
 var git bool
 var generateReadme bool
 var projectName string
+var readmeTargetDir string
 
 var rootCmd = &cobra.Command{
 	Use:     "forge",
@@ -52,22 +53,25 @@ func Execute() {
 	// Check if the --readme flag is set
 	if generateReadme {
 		fmt.Println("--readme flag detected. Generating README.md...")
-		generateReadmeFile()
+		generateReadmeFile(readmeTargetDir)
 	}
 }
 
 // Reuse the logic from the `forge doc` command to generate the README.md
-func generateReadmeFile() {
-	if projectName == "" {
-		cwd, err := os.Getwd()
+func generateReadmeFile(dir string) {
+	if dir == "" {
+		var err error
+		dir, err = os.Getwd()
 		if err != nil {
-			fmt.Println("Error detecting project name:", err)
+			fmt.Println("Error detecting project directory:", err)
 			return
 		}
-		projectName = filepath.Base(cwd)
+	}
+	if projectName == "" {
+		projectName = filepath.Base(dir)
 	}
 
-	file, err := os.Create("README.md")
+	file, err := os.Create(filepath.Join(dir, "README.md"))
 	if err != nil {
 		fmt.Println("Error creating README.md:", err)
 		return
@@ -92,4 +96,13 @@ This project was generated using the Forge CLI tool.
 	}
 
 	fmt.Println("README.md generated successfully!")
+}
+
+func setReadmeTarget(projectDir string) error {
+	root, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	readmeTargetDir = filepath.Join(root, projectDir)
+	return nil
 }

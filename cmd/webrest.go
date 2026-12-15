@@ -14,9 +14,12 @@ var restCmd = &cobra.Command{
 	Args:    cobra.ExactArgs(1),
 	Long:    `Generate a RESTful API project with the provided name using the standard library net/http.`,
 	Aliases: []string{"r"},
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		fmt.Println("Starting to forge....")
-		pkg.Rest(args[0], git)
+		if err := pkg.Rest(args[0], git); err != nil {
+			return err
+		}
+		return setReadmeTarget(args[0])
 	},
 }
 
