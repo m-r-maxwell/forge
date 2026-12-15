@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -75,4 +76,34 @@ func changeWorkingDirectory(t *testing.T, dir string) {
 			t.Errorf("restore working directory: %v", err)
 		}
 	})
+}
+
+func TestCLIWithModulePath(t *testing.T) {
+	changeToTempDir(t)
+	const module = "example.com/acme/widget"
+	if err := Cli(module, false); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("go", "run", ".", "--help")
+	cmd.Dir = filepath.FromSlash(module)
+	if output, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(output), "widget") {
+		t.Fatalf("generated CLI did not run: %v\n%s", err, output)
+	}
+}
+
+func TestServiceOutsideModule(t *testing.T) {
+	changeToTempDir(t)
+	if err := Service("my-service"); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("go", "test", filepath.Join("my-service", "my_service.service.go"))
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("generated service did not compile: %v\n%s", err, output)
+	}
+	if err := Service("123invalid"); err == nil {
+		t.Fatal("invalid service name accepted")
+	}
+	if _, err := os.Stat("123invalid"); !os.IsNotExist(err) {
+		t.Fatalf("invalid service name should not create a directory: %v", err)
+	}
 }

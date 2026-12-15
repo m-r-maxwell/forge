@@ -51,30 +51,23 @@ func Execute() {
 	}
 
 	// Check if the --readme flag is set
-	if generateReadme {
-		fmt.Println("--readme flag detected. Generating README.md...")
-		generateReadmeFile(readmeTargetDir)
+	if generateReadme && readmeTargetDir != "" {
+		if err := generateReadmeFile(readmeTargetDir); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
 	}
 }
 
 // Reuse the logic from the `forge doc` command to generate the README.md
-func generateReadmeFile(dir string) {
-	if dir == "" {
-		var err error
-		dir, err = os.Getwd()
-		if err != nil {
-			fmt.Println("Error detecting project directory:", err)
-			return
-		}
-	}
+func generateReadmeFile(dir string) error {
 	if projectName == "" {
 		projectName = filepath.Base(dir)
 	}
 
-	file, err := os.Create(filepath.Join(dir, "README.md"))
+	file, err := os.OpenFile(filepath.Join(dir, "README.md"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if err != nil {
-		fmt.Println("Error creating README.md:", err)
-		return
+		return fmt.Errorf("create README.md: %w", err)
 	}
 	defer file.Close()
 
@@ -91,11 +84,11 @@ This project was generated using the Forge CLI tool.
 `
 	_, err = file.WriteString(content)
 	if err != nil {
-		fmt.Println("Error writing to README.md:", err)
-		return
+		return fmt.Errorf("write README.md: %w", err)
 	}
 
 	fmt.Println("README.md generated successfully!")
+	return nil
 }
 
 func setReadmeTarget(projectDir string) error {

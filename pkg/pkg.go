@@ -3,9 +3,11 @@ package muir
 import (
 	"bytes"
 	"fmt"
+	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"text/template"
 
 	"forge/templates"
@@ -114,14 +116,14 @@ func Cli(name string, initializeGit bool) error {
 	if err != nil {
 		return err
 	}
-	root, err := renderTemplate("cliroot", templates.CLIROOT, templateData{ModulePath: name, CommandName: name})
+	root, err := renderTemplate("cliroot", templates.CLIROOT, templateData{ModulePath: name, CommandName: filepath.Base(name)})
 	if err != nil {
 		return err
 	}
 	if err := createDir(filepath.Join(dir, "cmd")); err != nil {
 		return err
 	}
-	if err := createFileWithContent(filepath.Join(dir, "cmd", name+".go"), root); err != nil {
+	if err := createFileWithContent(filepath.Join(dir, "cmd", "root.go"), root); err != nil {
 		return err
 	}
 	if err := createFileWithContent(filepath.Join(dir, MainGoFile), main); err != nil {
@@ -218,6 +220,10 @@ func PythonClass(dirName, className string) error {
 }
 
 func Service(name string) error {
+	identifier := strings.ReplaceAll(name, "-", "_")
+	if !token.IsIdentifier(identifier) || identifier == "_" {
+		return fmt.Errorf("invalid service name %q: use a Go identifier (hyphens become underscores)", name)
+	}
 	dir, err := projectDir(name)
 	if err != nil {
 		return err
@@ -225,9 +231,10 @@ func Service(name string) error {
 	if err := createDir(dir); err != nil {
 		return err
 	}
-	content := fmt.Sprintf("package %s\n\ntype %sService struct{}\n\nfunc New%sService() *%sService {\n\treturn &%sService{}\n}\n", name, name, name, name, name)
-	if err := createFileWithContent(filepath.Join(dir, name+".service.go"), content); err != nil {
+	content := fmt.Sprintf("package %s\n\ntype %sService struct{}\n\nfunc New%sService() *%sService {\n\treturn &%sService{}\n}\n", identifier, identifier, identifier, identifier, identifier)
+	filename := identifier + ".service.go"
+	if err := createFileWithContent(filepath.Join(dir, filename), content); err != nil {
 		return err
 	}
-	return formatGo(dir)
+	return runCommand(dir, "gofmt", "-w", filename)
 }

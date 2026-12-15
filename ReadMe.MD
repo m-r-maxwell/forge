@@ -43,8 +43,9 @@ forge python-gui my-gui
 Aliases: use `forge b my-go-app` or `forge new my-go-app` for `blank`, and
 `forge c my-cli` for `cli`.
 
-Use `--git` (or `-g`) with the Go project generators to initialize Git, and
-`--readme` (or `-r`) to generate a README in the new project directory.
+Use `--git` (or `-g`) with `blank`, `cli`, or `rest` to initialize Git.
+`--readme` (or `-r`) adds a README in the new project directory without
+replacing an existing file. Utility commands do not write a README via this flag.
 
 ```sh
 forge cli my-cli --git --readme
@@ -57,7 +58,7 @@ forge cli my-cli --git --readme
 | `forge blank <name>` | Minimal Go module with `main.go`. |
 | `forge cli <name>` | Runnable Cobra CLI. The generated `main.go` calls `cmd.Execute()`. |
 | `forge rest <name>` | Minimal `net/http` service with `models`, `middleware`, and `helpers` directories. |
-| `forge service <name>` | A Go service type in its own directory. |
+| `forge service <name>` | A standalone Go service source file. Hyphens in the directory name become underscores in Go identifiers. |
 | `forge python <name>` | Python `app.py` and a virtual environment. |
 | `forge python-gui <name>` | Tkinter `app.py` and a virtual environment. |
 | `forge python-class <dir> <ClassName>` | A Python class file in the supplied directory. |
