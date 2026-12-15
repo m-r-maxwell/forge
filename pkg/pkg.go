@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -163,25 +164,25 @@ func PythonGUI(name string) error {
 	return createFileWithContent(filepath.Join(dir, "app.py"), templates.PYGUI)
 }
 
-func PrintStructure(path string, prefix string) {
+func PrintStructure(out io.Writer, path, prefix string) error {
 	fileInfo, err := os.Stat(path)
 	if err != nil {
-		fmt.Println("Error:", err)
-		return
+		return err
 	}
 	if !fileInfo.IsDir() {
-		fmt.Println(prefix + "└── " + fileInfo.Name())
-		return
+		_, err := fmt.Fprintln(out, prefix+"└── "+fileInfo.Name())
+		return err
 	}
 	base := filepath.Base(path)
-	if base[0] == '.' || base == VenvFolder || base == PycacheFolder {
-		return
+	if strings.HasPrefix(base, ".") || base == VenvFolder || base == PycacheFolder {
+		return nil
 	}
-	fmt.Println(prefix + base + "/")
+	if _, err := fmt.Fprintln(out, prefix+base+"/"); err != nil {
+		return err
+	}
 	files, err := os.ReadDir(path)
 	if err != nil {
-		fmt.Println("Error:", err)
-		return
+		return err
 	}
 	for i, file := range files {
 		newPrefix := prefix
@@ -191,11 +192,14 @@ func PrintStructure(path string, prefix string) {
 			newPrefix += "│   "
 		}
 		if file.IsDir() {
-			PrintStructure(filepath.Join(path, file.Name()), newPrefix)
-		} else {
-			fmt.Println(newPrefix + "└── " + file.Name())
+			if err := PrintStructure(out, filepath.Join(path, file.Name()), newPrefix); err != nil {
+				return err
+			}
+		} else if _, err := fmt.Fprintln(out, newPrefix+"└── "+file.Name()); err != nil {
+			return err
 		}
 	}
+	return nil
 }
 
 func Task() error {

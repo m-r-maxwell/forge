@@ -20,16 +20,17 @@ var taskCmd = &cobra.Command{
 		taskfilePath := filepath.Join(".", "Taskfile.yaml")
 		if listTasks {
 			if _, err := os.Stat(taskfilePath); err != nil {
-				fmt.Println("Taskfile.yaml does not exist. Use --init to create one.")
-				return nil
+				if os.IsNotExist(err) {
+					return fmt.Errorf("no Taskfile.yaml; run 'forge task' to create one")
+				}
+				return err
 			}
-			out, err := exec.Command("task", "--list").Output()
+			out, err := exec.Command("task", "--list").CombinedOutput()
 			if err != nil {
-				fmt.Println("Error listing tasks:", err)
-				return nil
+				return fmt.Errorf("list tasks: %w: %s", err, out)
 			}
-			fmt.Println(string(out))
-			return nil
+			_, err = cmd.OutOrStdout().Write(out)
+			return err
 		}
 		if _, err := os.Stat(taskfilePath); err == nil {
 			fmt.Println("Taskfile.yaml already exists.")
