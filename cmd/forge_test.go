@@ -14,7 +14,7 @@ func TestGenerateReadmeDoesNotReplaceExistingFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte(original), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := generateReadmeFile(dir); !errors.Is(err, os.ErrExist) {
+	if err := generateReadmeFile(dir, ""); !errors.Is(err, os.ErrExist) {
 		t.Fatalf("expected existing-file error, got %v", err)
 	}
 	got, err := os.ReadFile(path)

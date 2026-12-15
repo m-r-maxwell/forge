@@ -77,10 +77,10 @@ access if that module is not already in your local Go module cache.
 | `forge task` | Create a default `Taskfile.yaml` when one does not already exist. |
 | `forge task --list` | List tasks using the installed Task runner. |
 | `forge structure [path]` | Print a directory tree, skipping hidden directories, Python virtual environments, and `__pycache__`. |
-| `forge test` | Create placeholder Go test files where they do not already exist. |
+| `forge test` | Create one placeholder test for each Go package directory without tests. |
 
-`forge doc` writes `README.md` directly, so review or move an existing README
-first if you need to preserve it.
+`forge doc` refuses to replace an existing `README.md`. `forge test` skips
+existing test files, hidden directories, vendor, testdata, and nested modules.
 
 ## Shell completion
 

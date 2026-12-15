@@ -1,60 +1,28 @@
 package forge
 
 import (
-	"fmt"
 	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/spf13/cobra"
 )
 
+var docName string
+
 var docCmd = &cobra.Command{
 	Use:   "doc",
 	Short: "Generate a README.md file for the project",
-	Long:  `Generate a basic README.md file for the project, including metadata.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("Generating README.md...")
-
-		// Detect project name dynamically if not provided
-		if projectName == "" {
-			cwd, err := os.Getwd()
-			if err != nil {
-				fmt.Println("Error detecting project name:", err)
-				return
-			}
-			projectName = filepath.Base(cwd)
-		}
-
-		file, err := os.Create("README.md")
+	Long:  "Generate a basic README.md with project metadata without replacing an existing file.",
+	Args:  cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		dir, err := os.Getwd()
 		if err != nil {
-			fmt.Println("Error creating README.md:", err)
-			return
+			return err
 		}
-		defer file.Close()
-
-		content := `# ` + projectName + `
-
-This project was generated using the Forge CLI tool.
-
-## Metadata
-
-- Version: ` + version + `
-- Git initialized: ` + fmt.Sprintf("%v", git) + `
-- Generated on: ` + time.Now().Format("January 2, 2006") + `
-
-`
-		_, err = file.WriteString(content)
-		if err != nil {
-			fmt.Println("Error writing to README.md:", err)
-			return
-		}
-
-		fmt.Println("README.md generated successfully!")
+		return generateReadmeFile(dir, docName)
 	},
 }
 
 func init() {
-	docCmd.Flags().StringVarP(&projectName, "name", "n", "", "Specify a custom project name for the README")
+	docCmd.Flags().StringVarP(&docName, "name", "n", "", "Specify a custom project name for the README")
 	rootCmd.AddCommand(docCmd)
 }

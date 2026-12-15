@@ -24,7 +24,6 @@ var version = "0.0.7"
 
 var git bool
 var generateReadme bool
-var projectName string
 var readmeTargetDir string
 
 var rootCmd = &cobra.Command{
@@ -52,17 +51,21 @@ func Execute() {
 
 	// Check if the --readme flag is set
 	if generateReadme && readmeTargetDir != "" {
-		if err := generateReadmeFile(readmeTargetDir); err != nil {
+		if err := generateReadmeFile(readmeTargetDir, ""); err != nil {
 			fmt.Fprintln(os.Stderr, "Error:", err)
 			os.Exit(1)
 		}
 	}
 }
 
-// Reuse the logic from the `forge doc` command to generate the README.md
-func generateReadmeFile(dir string) error {
-	if projectName == "" {
-		projectName = filepath.Base(dir)
+// generateReadmeFile is shared by doc and the project generators.
+func generateReadmeFile(dir, name string) error {
+	if name == "" {
+		name = filepath.Base(dir)
+	}
+	_, gitErr := os.Stat(filepath.Join(dir, ".git"))
+	if gitErr != nil && !os.IsNotExist(gitErr) {
+		return fmt.Errorf("check Git status: %w", gitErr)
 	}
 
 	file, err := os.OpenFile(filepath.Join(dir, "README.md"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
@@ -71,14 +74,14 @@ func generateReadmeFile(dir string) error {
 	}
 	defer file.Close()
 
-	content := `# ` + projectName + `
+	content := `# ` + name + `
 
 This project was generated using the Forge CLI tool.
 
 ## Metadata
 
 - Version: ` + version + `
-- Git initialized: ` + fmt.Sprintf("%v", git) + `
+- Git initialized: ` + fmt.Sprintf("%v", gitErr == nil) + `
 - Generated on: ` + time.Now().Format("January 2, 2006") + `
 
 `
