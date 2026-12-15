@@ -53,25 +53,25 @@ I honestly just wanted to explore cobra more thoroughly, and this can be useful 
 <br><br>
 
 ## Command Usage
+
+The `blank` and `cli` commands require a project name.
+
 ### blank: 
 Generic empty go project.
 ```shell 
-forge blank [name]
-# blank aliases: b, --b, new 
-# name is optional, if not provided user is prompted for one
+forge blank my-project
+# aliases: forge b my-project or forge new my-project
 ```
 ### cli:
 Cobra focused CLI project
 ``` shell
-forge cli [name]
-# cli aliases: c --c
-# name is optional, if not provided user in prompted for one
+forge cli my-cli
+# alias: forge c my-cli
 ```
 ### git: 
 just another way to init a git repo
 ```shell
-forge blank [name] -g
-# alias b
+forge blank my-project -g
 ```
 ### help: 
 The inbuilt help command
