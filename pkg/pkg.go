@@ -100,42 +100,6 @@ func Models() error {
 	return formatGo(dir)
 }
 
-func Cli(name string, initializeGit bool) error {
-	dir, err := projectDir(name)
-	if err != nil {
-		return err
-	}
-	if err := createDir(dir); err != nil {
-		return fmt.Errorf("create project directory: %w", err)
-	}
-	if initializeGit {
-		if err := Git(dir); err != nil {
-			return err
-		}
-	}
-	main, err := renderTemplate("cli", templates.CLI, templateData{ModulePath: name, CommandName: name})
-	if err != nil {
-		return err
-	}
-	root, err := renderTemplate("cliroot", templates.CLIROOT, templateData{ModulePath: name, CommandName: filepath.Base(name)})
-	if err != nil {
-		return err
-	}
-	if err := createDir(filepath.Join(dir, "cmd")); err != nil {
-		return err
-	}
-	if err := createFileWithContent(filepath.Join(dir, "cmd", "root.go"), root); err != nil {
-		return err
-	}
-	if err := createFileWithContent(filepath.Join(dir, MainGoFile), main); err != nil {
-		return err
-	}
-	if err := initGoModule(dir, name, "github.com/spf13/cobra@v1.9.1"); err != nil {
-		return err
-	}
-	return formatGo(dir)
-}
-
 func Python(name string) error {
 	dir, err := projectDir(name)
 	if err != nil {

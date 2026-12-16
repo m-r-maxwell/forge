@@ -9,7 +9,7 @@ import (
 var version = "0.0.1"
 
 var rootCmd = &cobra.Command{
-    Use:     "{{.CommandName}}",
+    Use:     {{printf "%q" .CommandName}},
     Version: version,
     Short:   "",
     Long:    "",

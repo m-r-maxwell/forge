@@ -63,6 +63,20 @@ forge cli my-cli --git --readme
 | `forge python-gui <name>` | Tkinter `app.py` and a virtual environment. |
 | `forge python-class <dir> <ClassName>` | A Python class file in the supplied directory. |
 
+To preview a CLI scaffold or choose a Go module path independently of the
+output directory:
+
+```sh
+forge cli my-cli --module github.com/example/my-cli --git --readme --dry-run
+forge cli my-cli --module github.com/example/my-cli --git --readme
+```
+
+The preview lists the planned outputs and reports existing files as collisions
+with a nonzero exit status. It does not create anything or run Go or Git. Actual
+generation uses the same collision checks before writing. These flags are
+currently specific to `forge cli`. Without `--module`, the positional argument
+still serves as both the destination and module path.
+
 The `cli` template depends on `github.com/spf13/cobra` and records the pinned
 dependency in the generated module. The first generation may need network
 access if that module is not already in your local Go module cache.
