@@ -40,3 +40,18 @@ var PYCLASS string
 
 //go:embed service.tmpl
 var SERVICE string
+
+//go:embed grpc-test.tmpl
+var GRPCTest string
+
+//go:embed grpc-proto.tmpl
+var GRPCProto string
+
+//go:embed grpc-generate.tmpl
+var GRPCGenerate string
+
+//go:embed grpc-mod.tmpl
+var GRPCModule string
+
+//go:embed grpc-guide.tmpl
+var GRPCGuide string

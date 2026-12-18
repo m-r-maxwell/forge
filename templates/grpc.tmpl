@@ -1,9 +1,36 @@
 package main
 
 import (
-    "fmt"
+    "context"
+    "flag"
+    "log"
+    "net"
+    "strconv"
+
+    "{{.ModulePath}}/api"
+    "google.golang.org/grpc"
 )
 
+//go:generate sh generate.sh
+
+type greeter struct { api.UnimplementedGreeterServer }
+
+func (greeter) SayHello(_ context.Context, req *api.HelloRequest) (*api.HelloReply, error) {
+    return &api.HelloReply{Message: "Hello, " + req.GetName() + "!"}, nil
+}
+
+func newServer() *grpc.Server {
+    server := grpc.NewServer()
+    api.RegisterGreeterServer(server, greeter{})
+    return server
+}
+
 func main() {
-    fmt.Println("Hello, World!")
+    port := flag.Int("port", 50051, "loopback listen port (development only; no TLS)")
+    flag.Parse()
+    listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(*port)))
+    if err != nil { log.Fatal(err) }
+    defer listener.Close()
+    log.Printf("gRPC listening on %s", listener.Addr())
+    if err := newServer().Serve(listener); err != nil { log.Fatal(err) }
 }

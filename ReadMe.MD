@@ -58,6 +58,7 @@ forge cli my-cli --git --readme
 | `forge blank <name>` | Minimal Go module with `main.go`. |
 | `forge cli <name>` | Runnable Cobra CLI. The generated `main.go` calls `cmd.Execute()`. |
 | `forge rest <name>` | Minimal `net/http` service with `models`, `middleware`, and `helpers` directories. |
+| `forge grpc <name> [--module <path>]` | Unary Go gRPC starter, schema, generation guide, and a real RPC test. Requires a new destination directory. |
 | `forge service <name>` | A standalone Go service source file. Hyphens in the directory name become underscores in Go identifiers. |
 | `forge python <name>` | Python `app.py` and a virtual environment. |
 | `forge python-gui <name>` | Tkinter `app.py` and a virtual environment. |
@@ -70,6 +71,11 @@ output directory:
 forge cli my-cli --module github.com/example/my-cli --git --readme --dry-run
 forge cli my-cli --module github.com/example/my-cli --git --readme
 ```
+
+For example, `forge grpc greeter --module example.com/greeter` scaffolds
+without installing anything. Open `greeter/GRPC.md` for the pinned stub
+generation steps. Generated apps require Go 1.26 or newer; Forge stays on Go 1.23.
+
 
 The preview lists the planned outputs and reports existing files as collisions
 with a nonzero exit status. It does not create anything or run Go or Git. Actual

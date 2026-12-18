@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+require_version() {
+    if ! command -v "$1" >/dev/null 2>&1; then
+        printf '%s is missing from PATH; see GRPC.md (%s).\n' "$1" "$2" >&2
+        exit 1
+    fi
+    actual=$("$1" --version)
+    if [ "$actual" != "$2" ]; then
+        printf 'Expected %s, got %s; see GRPC.md.\n' "$2" "$actual" >&2
+        exit 1
+    fi
+}
+
+require_version protoc "libprotoc 29.3"
+require_version protoc-gen-go "protoc-gen-go v1.36.8"
+require_version protoc-gen-go-grpc "protoc-gen-go-grpc 1.5.1"
+
+protoc --go_out=. --go_opt=paths=source_relative \
+    --go-grpc_out=. --go-grpc_opt=paths=source_relative api/greeter.proto
