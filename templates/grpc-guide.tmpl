@@ -1,0 +1,27 @@
+# Go gRPC starter
+
+Forge writes this scaffold without fetching dependencies or installing tools. The
+generated service uses Go 1.26 or newer; Forge itself still builds on Go 1.23.
+
+From this project's root, put [protoc 29.3](https://github.com/protocolbuffers/protobuf/releases/tag/v29.3)
+for your OS and architecture on PATH (the release archive contains it in
+`bin/`). Install the exact Go plugins into the project and generate the stubs
+with a POSIX shell:
+
+```sh
+mkdir -p .tools
+GOBIN="$PWD/.tools" go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.8
+GOBIN="$PWD/.tools" go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.5.1
+PATH="$PWD/.tools:$PATH" go generate .
+go mod tidy
+go test ./...
+go run .
+```
+
+The test calls `Greeter/SayHello` over an in-memory gRPC transport. The server
+binds only to loopback without TLS (`127.0.0.1:50051` by default);
+it's a local development example, not a production configuration. Stop it with Ctrl-C.
+
+Edit `api/greeter.proto` and rerun the same generation command. Commit the
+`api/*.pb.go` files and `go.sum` if you want other developers to build and test
+without protoc; do not commit the `.tools/` binaries.
