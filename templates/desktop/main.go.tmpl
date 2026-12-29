@@ -1,0 +1,18 @@
+package main
+import (
+ "embed"
+ "log"
+ "github.com/wailsapp/wails/v3/pkg/application"
+)
+//go:embed assets/*
+var assets embed.FS
+func main(){
+ app:=application.New(application.Options{
+ Name:"Forge Desktop",
+ Services:[]application.Service{application.NewService(&DesktopService{})},
+ Assets:application.AssetOptions{Handler:application.BundledAssetFileServer(assets)},
+ Mac:application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed:true},
+ })
+ app.Window.NewWithOptions(application.WebviewWindowOptions{Title:"Forge Desktop",URL:"/",Width:900,Height:600})
+ if err:=app.Run();err!=nil{log.Fatal(err)}
+}

@@ -1,6 +1,6 @@
 package templates
 
-import _ "embed"
+import "embed"
 
 //go:embed blank.tmpl
 var BLANK string
@@ -55,3 +55,6 @@ var GRPCModule string
 
 //go:embed grpc-guide.tmpl
 var GRPCGuide string
+
+//go:embed all:desktop
+var Desktop embed.FS

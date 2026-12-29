@@ -1,0 +1,3 @@
+package main
+import "testing"
+func TestPing(t *testing.T){if got:=(&DesktopService{}).Ping();got!="Hello from Go"{t.Fatalf("Ping = %q",got)}}
