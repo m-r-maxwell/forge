@@ -142,3 +142,7 @@ Docker and gRPC assets are not exposed as commands.
 
 Forge began as a way to learn Go CLI tooling and remains intentionally small.
 The prioritized technical roadmap is in [improvements.md](improvements.md).
+
+## Desktop (Wails v3)
+
+`forge desktop my-app --module example.com/my-app` creates a native desktop starter using Wails v3.2.0, Go 1.26+, and plain embedded HTML/CSS/JS. No Node/npm dependencies. See generated DESKTOP.md for prerequisites, build and test commands. Generation refuses existing directories; it does not install or download tools.

@@ -1,0 +1,11 @@
+import { Call } from "/wails/runtime.js";
+const button = document.querySelector("#ping");
+const result = document.querySelector("#result");
+async function ping() {
+    button.disabled = true;
+    try { result.textContent = await Call.ByName("main.DesktopService.Ping"); }
+    catch (error) { result.textContent = "Go call failed: " + String(error); }
+    finally { button.disabled = false; }
+}
+button.addEventListener("click", ping);
+ping();

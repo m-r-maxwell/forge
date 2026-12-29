@@ -1,0 +1,14 @@
+version: '3'
+tasks:
+  setup:
+    cmds:
+      - go mod tidy
+  test:
+    cmds:
+      - go test ./...
+  build:
+    cmds:
+      - go build -o bin/desktop .
+  run:
+    cmds:
+      - go run .

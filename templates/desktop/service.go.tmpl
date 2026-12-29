@@ -1,0 +1,5 @@
+package main
+
+// DesktopService is the small Go interface exposed to the local webview.
+type DesktopService struct{}
+func (*DesktopService) Ping() string {return "Hello from Go"}

@@ -1,0 +1,13 @@
+# Wails desktop starter
+
+Requires Go 1.26+ and Wails v3.2.0 native platform prerequisites. On macOS install Xcode command-line tools and use a graphical login session. For Linux and Windows consult https://v3.wails.io/quick-start/installation/ for native prerequisites; the Mac build is the initial acceptance target. No Node, npm, Vite or global Wails CLI is required.
+
+1. Run go mod tidy to resolve pinned dependencies.
+2. Run go test ./... and go vet ./...
+3. Run go run . to open the native window.
+4. The starter calls DesktopService.Ping via the bundled Wails runtime; "Hello from Go" confirms the bridge. Call Go repeats it.
+5. Run go build -o bin/desktop . to create a local executable.
+
+Task is optional: task setup, task test, task build, task run correspond to the commands above. Native packaging, signing and distribution are separate concerns.
+
+Edit assets/ for UI and service.go for Go methods. Only expose methods the frontend needs. Wails serves the embedded assets and bundled runtime internally. No server, external asset URLs or user data access is required. For typed generated bindings later, consult the pinned Wails guide at https://v3.wails.io/features/bindings/methods/.
